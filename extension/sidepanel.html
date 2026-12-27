@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>KTV 點歌台</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+<header>
+  <h1>🎤 KTV 點歌台</h1>
+  <label class="auto-next">
+    <input type="checkbox" id="autoNext" checked>
+    播完自動接下一首
+  </label>
+</header>
+
+<section class="card">
+  <div class="section-head">
+    <h2>▤ KTV 播放清單<span id="queueCount"></span></h2>
+    <button id="refreshKtv" class="small ghost" title="重新讀取 KTV 清單">↻</button>
+    <button id="clearQueue" class="small ghost">清空</button>
+  </div>
+  <ol id="queueList" class="queue"></ol>
+  <p id="queueEmpty" class="empty">KTV 清單是空的，在下面搜尋點歌，點了就開始播。</p>
+  <p id="ktvError" class="hint"></p>
+</section>
+
+<section class="card">
+  <h2>▶ 正在播放</h2>
+  <p id="nowTitle" class="now-title">尚未播放</p>
+  <p id="nowMeta" class="now-meta"></p>
+  <div class="row">
+    <button id="togglePlay" class="grow">⏯ 播放 / 暫停</button>
+    <button id="restart" class="grow">↺ 重唱</button>
+    <button id="playNext" class="grow primary">⏭ 下一首</button>
+  </div>
+</section>
+
+<section class="card pitch">
+  <h2>升降 Key（內建升降調）</h2>
+  <button id="pitchToggle" class="pitch-toggle">♪ 升降調未啟用（按此啟用）</button>
+  <div class="row pitch-row">
+    <button id="pitchDown" class="grow">− 降半音</button>
+    <div id="pitchValue" class="pitch-value">0</div>
+    <button id="pitchUp" class="grow">＋ 升半音</button>
+    <button id="pitchReset" class="grow ghost">回原調</button>
+  </div>
+  <button id="vocalToggle" class="pitch-toggle">🎙 去人聲未啟用（實驗，按此啟用）</button>
+  <div class="vocal-row">
+    <span>去人聲強度</span>
+    <input id="vocalStrength" type="range" min="0" max="100" step="5" value="90">
+    <span id="vocalStrengthValue">90%</span>
+  </div>
+  <p id="pitchHint" class="hint">啟用後按 ＋ / − 直接升降半音，不改變速度；每首歌的調性會記住，下次自動套用。</p>
+</section>
+
+<section class="card">
+  <h2>💾 我的 YouTube 播放清單</h2>
+  <p id="mainPlaylistStatus" class="now-meta" style="margin-top:0">KTV 清單：尚未連結</p>
+  <div class="row">
+    <button id="ensureMain" class="grow primary">連結／建立 KTV 清單</button>
+    <button id="loadYtPlaylists" class="grow">顯示／關閉 我的播放清單</button>
+  </div>
+  <p class="hint">永遠只播 KTV 清單，播完一首就從清單刪除。其他播放清單可整份複製進 KTV 清單（已有的歌跳過）。</p>
+  <ul id="ytPlaylists" class="results"></ul>
+</section>
+
+<section class="card">
+  <h2>🔍 點歌</h2>
+  <form id="searchForm" class="row">
+    <input id="searchInput" type="text" placeholder="歌名、歌手，或貼影片／播放清單網址" autocomplete="off">
+    <button type="submit" class="primary">搜尋</button>
+  </form>
+  <label class="ktv-only">
+    <input type="checkbox" id="ktvOnly" checked>
+    只找 KTV 伴奏版（自動加上「KTV 伴奏」）
+  </label>
+  <p id="searchStatus" class="hint"></p>
+  <ul id="results" class="results"></ul>
+</section>
+
+<section class="card" id="historyCard" hidden>
+  <h2>🕘 最近唱過</h2>
+  <ul id="historyList" class="results"></ul>
+</section>
+
+<p id="toast" class="toast" role="status"></p>
+
+<script type="module" src="sidepanel.js"></script>
+</body>
+</html>
