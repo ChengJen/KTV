@@ -5,7 +5,7 @@
       "16": "icons/icon16.png",
       "48": "icons/icon48.png"
     },
-    "default_title": "KTV 點歌台（在 YouTube 分頁點我開啟）"
+    "default_title": "__MSG_actionTitle__"
   },
   "background": {
     "service_worker": "background.js",
@@ -22,7 +22,8 @@
       "run_at": "document_idle"
     }
   ],
-  "description": "YouTube KTV 點歌台：只播 KTV 播放清單、播完自動刪除接下一首、升降 Key 記住每首調性。",
+  "default_locale": "zh_TW",
+  "description": "__MSG_appDesc__",
   "host_permissions": [
     "https://www.youtube.com/*"
   ],
@@ -33,7 +34,7 @@
   },
   "manifest_version": 3,
   "minimum_chrome_version": "116",
-  "name": "KTV 點歌台",
+  "name": "__MSG_appName__",
   "permissions": [
     "sidePanel",
     "storage",
@@ -46,5 +47,5 @@
   "side_panel": {
     "default_path": "sidepanel.html"
   },
-  "version": "2.1.2"
+  "version": "2.2.1"
 }

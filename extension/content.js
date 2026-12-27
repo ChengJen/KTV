@@ -191,10 +191,10 @@ window.__ktvPointSongInjected = true;
 
   async function ytApi(endpoint, payload) {
     const { apiKey, clientVersion, visitorData } = pageConfig();
-    if (!apiKey) throw new Error("讀不到 YouTube 頁面設定，請重新整理 YouTube 分頁。");
+    if (!apiKey) throw new Error("ERR_PAGE_CONFIG");
     const authorization = await authorizationHeader();
     if (!authorization) {
-      throw new Error("這個 YouTube 分頁還沒登入帳號，請先登入你的 YouTube 帳號。");
+      throw new Error("ERR_NOT_SIGNED_IN");
     }
     const context = {
       client: {
@@ -224,7 +224,7 @@ window.__ktvPointSongInjected = true;
     try { data = JSON.parse(text); } catch { /* keep null */ }
     if (!res.ok) {
       const detail = data?.error?.message || text.slice(0, 160);
-      throw new Error(`YouTube API ${endpoint} 失敗（HTTP ${res.status}）：${detail}`);
+      throw new Error(`ERR_API:${endpoint}:${res.status}:${detail}`);
     }
     return data;
   }

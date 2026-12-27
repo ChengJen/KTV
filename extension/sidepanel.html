@@ -7,80 +7,88 @@
 </head>
 <body>
 <header>
-  <h1>🎤 KTV 點歌台</h1>
-  <label class="auto-next">
-    <input type="checkbox" id="autoNext" checked>
-    播完自動接下一首
-  </label>
+  <h1 id="appTitle">🎤 KTV 點歌台</h1>
+  <div class="header-controls">
+    <select id="langSelect" aria-label="Language">
+      <option value="auto" id="langAutoOption">自動</option>
+      <option value="zh_TW">繁體中文</option>
+      <option value="en">English</option>
+      <option value="zh_CN">简体中文</option>
+    </select>
+    <label class="auto-next">
+      <input type="checkbox" id="autoNext" checked>
+      <span data-i18n="autoNext">播完自動接下一首</span>
+    </label>
+  </div>
 </header>
 
 <section class="card">
   <div class="section-head">
-    <h2>▤ KTV 播放清單<span id="queueCount"></span></h2>
-    <button id="refreshKtv" class="small ghost" title="重新讀取 KTV 清單">↻</button>
-    <button id="clearQueue" class="small ghost">清空</button>
+    <h2><span data-i18n="ktvPlaylistTitle">▤ KTV 播放清單</span><span id="queueCount"></span></h2>
+    <button id="refreshKtv" class="small ghost" data-i18n-title="refreshKtvTitle" title="重新讀取 KTV 清單">↻</button>
+    <button id="clearQueue" class="small ghost" data-i18n="clear">清空</button>
   </div>
   <ol id="queueList" class="queue"></ol>
-  <p id="queueEmpty" class="empty">KTV 清單是空的，在下面搜尋點歌，點了就開始播。</p>
+  <p id="queueEmpty" class="empty" data-i18n="queueEmpty">KTV 清單是空的，在下面搜尋點歌，點了就開始播。</p>
   <p id="ktvError" class="hint"></p>
 </section>
 
 <section class="card">
-  <h2>▶ 正在播放</h2>
-  <p id="nowTitle" class="now-title">尚未播放</p>
+  <h2 data-i18n="nowPlaying">▶ 正在播放</h2>
+  <p id="nowTitle" class="now-title" data-i18n="notPlayingYet">尚未播放</p>
   <p id="nowMeta" class="now-meta"></p>
   <div class="row">
-    <button id="togglePlay" class="grow">⏯ 播放 / 暫停</button>
-    <button id="restart" class="grow">↺ 重唱</button>
-    <button id="playNext" class="grow primary">⏭ 下一首</button>
+    <button id="togglePlay" class="grow" data-i18n="togglePlayPause">⏯ 播放 / 暫停</button>
+    <button id="restart" class="grow" data-i18n="restart">↺ 重唱</button>
+    <button id="playNext" class="grow primary" data-i18n="nextSong">⏭ 下一首</button>
   </div>
 </section>
 
 <section class="card pitch">
-  <h2>升降 Key（內建升降調）</h2>
-  <button id="pitchToggle" class="pitch-toggle">♪ 升降調未啟用（按此啟用）</button>
+  <h2 data-i18n="pitchSection">升降 Key（內建升降調）</h2>
+  <button id="pitchToggle" class="pitch-toggle" data-i18n="pitchEnable">♪ 升降調未啟用（按此啟用）</button>
   <div class="row pitch-row">
-    <button id="pitchDown" class="grow">− 降半音</button>
+    <button id="pitchDown" class="grow" data-i18n="pitchDown">− 降半音</button>
     <div id="pitchValue" class="pitch-value">0</div>
-    <button id="pitchUp" class="grow">＋ 升半音</button>
-    <button id="pitchReset" class="grow ghost">回原調</button>
+    <button id="pitchUp" class="grow" data-i18n="pitchUp">＋ 升半音</button>
+    <button id="pitchReset" class="grow ghost" data-i18n="pitchReset">回原調</button>
   </div>
-  <button id="vocalToggle" class="pitch-toggle">🎙 去人聲未啟用（實驗，按此啟用）</button>
+  <button id="vocalToggle" class="pitch-toggle" data-i18n="vocalEnable">🎙 去人聲未啟用（實驗，按此啟用）</button>
   <div class="vocal-row">
-    <span>去人聲強度</span>
+    <span data-i18n="vocalStrength">去人聲強度</span>
     <input id="vocalStrength" type="range" min="0" max="100" step="5" value="90">
     <span id="vocalStrengthValue">90%</span>
   </div>
-  <p id="pitchHint" class="hint">啟用後按 ＋ / − 直接升降半音，不改變速度；每首歌的調性會記住，下次自動套用。</p>
+  <p id="pitchHint" class="hint" data-i18n="pitchHintDefault">啟用後按 ＋ / − 直接升降半音，不改變速度；每首歌的調性會記住，下次自動套用。</p>
 </section>
 
 <section class="card">
-  <h2>💾 我的 YouTube 播放清單</h2>
-  <p id="mainPlaylistStatus" class="now-meta" style="margin-top:0">KTV 清單：尚未連結</p>
+  <h2 data-i18n="myPlaylists">💾 我的 YouTube 播放清單</h2>
+  <p id="mainPlaylistStatus" class="now-meta" style="margin-top:0" data-i18n="mainNotLinked">KTV 清單：尚未連結</p>
   <div class="row">
-    <button id="ensureMain" class="grow primary">連結／建立 KTV 清單</button>
-    <button id="loadYtPlaylists" class="grow">顯示／關閉 我的播放清單</button>
+    <button id="ensureMain" class="grow primary" data-i18n="ensureMain">連結／建立 KTV 清單</button>
+    <button id="loadYtPlaylists" class="grow" data-i18n="toggleMyPlaylists">顯示／關閉 我的播放清單</button>
   </div>
-  <p class="hint">永遠只播 KTV 清單，播完一首就從清單刪除。其他播放清單可整份複製進 KTV 清單（已有的歌跳過）。</p>
+  <p class="hint" data-i18n="playlistsHint">永遠只播 KTV 清單，播完一首就從清單刪除。其他播放清單可整份複製進 KTV 清單（已有的歌跳過）。</p>
   <ul id="ytPlaylists" class="results"></ul>
 </section>
 
 <section class="card">
-  <h2>🔍 點歌</h2>
+  <h2 data-i18n="searchSection">🔍 點歌</h2>
   <form id="searchForm" class="row">
-    <input id="searchInput" type="text" placeholder="歌名、歌手，或貼影片／播放清單網址" autocomplete="off">
-    <button type="submit" class="primary">搜尋</button>
+    <input id="searchInput" type="text" data-i18n-placeholder="searchPlaceholder" placeholder="歌名、歌手，或貼影片／播放清單網址" autocomplete="off">
+    <button type="submit" class="primary" data-i18n="search">搜尋</button>
   </form>
   <label class="ktv-only">
     <input type="checkbox" id="ktvOnly" checked>
-    只找 KTV 伴奏版（自動加上「KTV 伴奏」）
+    <span id="ktvOnlyLabel">只找 KTV 伴奏版（自動加上「KTV 伴奏」）</span>
   </label>
   <p id="searchStatus" class="hint"></p>
   <ul id="results" class="results"></ul>
 </section>
 
 <section class="card" id="historyCard" hidden>
-  <h2>🕘 最近唱過</h2>
+  <h2 data-i18n="historySection">🕘 最近唱過</h2>
   <ul id="historyList" class="results"></ul>
 </section>
 

@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "KTV 点歌台"
+  },
+  "appDesc": {
+    "message": "YouTube KTV 点歌台：只播 KTV 播放列表、播完自动删除接下一首、升降 Key 记住每首调性。"
+  },
+  "actionTitle": {
+    "message": "KTV 点歌台（在 YouTube 标签页点我打开）"
+  }
+}

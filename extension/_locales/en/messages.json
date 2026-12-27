@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "KTV Song Request"
+  },
+  "appDesc": {
+    "message": "YouTube karaoke panel: plays only your KTV playlist, removes each song after it finishes, pitch shift remembered per song."
+  },
+  "actionTitle": {
+    "message": "KTV Song Request (click on a YouTube tab to open)"
+  }
+}

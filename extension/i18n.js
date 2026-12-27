@@ -1,0 +1,415 @@
+// UI strings for zh_TW / en / zh_CN. Pure module: used by the service
+// worker and the side panel; unit-checkable in Node (no chrome APIs at
+// import time). Content-script errors arrive as codes (ERR_*) and are
+// translated here via translateError().
+
+export const LANGS = ["zh_TW", "en", "zh_CN"];
+
+const STRINGS = {
+  zh_TW: {
+    appName: "KTV 點歌台",
+    actionTitle: "KTV 點歌台（在 YouTube 分頁點我開啟）",
+    langAuto: "自動",
+    autoNext: "播完自動接下一首",
+    ktvPlaylistTitle: "▤ KTV 播放清單",
+    queueCount: "（共 {total} 首）",
+    refreshKtvTitle: "重新讀取 KTV 清單",
+    clear: "清空",
+    queueEmpty: "KTV 清單是空的，在下面搜尋點歌，點了就開始播。",
+    nowPlaying: "▶ 正在播放",
+    notPlayingYet: "尚未播放",
+    togglePlayPause: "⏯ 播放 / 暫停",
+    restart: "↺ 重唱",
+    nextSong: "⏭ 下一首",
+    pitchSection: "升降 Key（內建升降調）",
+    pitchEnable: "♪ 升降調未啟用（按此啟用）",
+    pitchDisable: "♪ 升降調已啟用（按此關閉）",
+    pitchPending: "♪ 等待授權：請點工具列麥克風圖示",
+    pitchDown: "− 降半音",
+    pitchUp: "＋ 升半音",
+    pitchReset: "回原調",
+    vocalEnable: "🎙 去人聲未啟用（實驗，按此啟用）",
+    vocalDisable: "🎙 去人聲已啟用（按此關閉）",
+    vocalStrength: "去人聲強度",
+    pitchHintDefault: "啟用後按 ＋ / − 直接升降半音，不改變速度；每首歌的調性會記住，下次自動套用。",
+    pitchHintPending: "Chrome 需要你親手點一次工具列的「KTV 點歌台」麥克風圖示授權擷取這個分頁的聲音，點完升降調自動啟用。",
+    pitchHintActiveOriginal: "升降調已啟用，目前原調，按 ＋ / − 直接升降半音。",
+    pitchHintActiveKey: "目前調性 {key}，按 ＋ / − 直接改變音高，適合的調性已記住，下次自動套用。",
+    pitchHintRemembered: "這首歌記住的調性是 {key}，啟用升降調後自動套用。",
+    myPlaylists: "💾 我的 YouTube 播放清單",
+    mainNotLinked: "KTV 清單：尚未連結",
+    ensureMain: "連結／建立 KTV 清單",
+    toggleMyPlaylists: "顯示／關閉 我的播放清單",
+    playlistsHint: "永遠只播 KTV 清單，播完一首就從清單刪除。其他播放清單可整份複製進 KTV 清單（已有的歌跳過）。",
+    searchSection: "🔍 點歌",
+    searchPlaceholder: "歌名、歌手，或貼影片／播放清單網址",
+    search: "搜尋",
+    ktvOnlyLabel: "只找 KTV 伴奏版（自動加上「{keyword}」）",
+    historySection: "🕘 最近唱過",
+    nowNoVideo: "YouTube 分頁尚未播放影片",
+    nowOpenYouTube: "尚未播放（請先打開 YouTube）",
+    play: "▶ 播放",
+    pause: "⏸ 暫停",
+    nowPlayingBadge: "▶ 正在播放",
+    insertNext: "⤒ 插播",
+    insertNextTitle: "插播到第 2 首",
+    removeFromKtvTitle: "從 KTV 清單刪除",
+    addSong: "＋點歌",
+    addSongTitle: "加入 KTV 清單",
+    mainStatus: "KTV 清單：「{title}」· 共 {total} 首（播完自動刪除）",
+    ytMainBadge: "KTV 清單（正在播這份）",
+    ytPlaylistMeta: "YouTube 播放清單",
+    copyToKtv: "複製到 KTV",
+    copyToKtvTitle: "整份複製到 KTV 清單",
+    confirmClear: "清空 KTV 清單裡所有歌曲？",
+    toastCleared: "KTV 清單已清空。",
+    toastRemoved: "已從 KTV 清單刪除（剩 {total} 首）。",
+    toastInserted: "已插播到第 2 首，下一首就唱。",
+    toastAlreadyFront: "這首已經在前面了。",
+    toastAddedTotal: "已加入 KTV 清單（共 {total} 首）",
+    toastCopying: "複製「{title}」到 KTV 清單中…",
+    toastCopied: "「{title}」已複製：新增 {added} 首、跳過已有 {skipped} 首，KTV 清單共 {total} 首，歌單已重新載入。",
+    toastLinking: "連結 KTV 清單中…",
+    toastCreatedPlaylist: "已在你的 YouTube 建立私人播放清單「{title}」。",
+    toastLinked: "KTV 清單已連結「{title}」，共 {total} 首。",
+    toastLoadingPlaylists: "讀取你的 YouTube 播放清單中…",
+    toastFoundPlaylists: "找到 {count} 份播放清單，可整份複製到 KTV 清單。再按一次按鈕可關閉列表。",
+    toastNoPlaylists: "帳號裡還沒有播放清單。",
+    toastVocalOn: "去人聲已啟用（實驗）：中央人聲會被壓低。原曲效果依混音而定，KTV 伴奏不用開。",
+    toastVocalOff: "去人聲已關閉。",
+    toastPitchOff: "升降調已關閉，回到原調播放。",
+    toastPitchOn: "升降調已啟用。",
+    toastInsertedSong: "已插播到第 2 首：{title}",
+    toastAddedSongTotal: "已加入 KTV 清單（共 {total} 首）：{title}",
+    toastQueued: "已點歌，KTV 清單共 {total} 首：{title}",
+    searchReadingPlaylist: "讀取播放清單中…",
+    searchPlaylistUnreadable: "讀不到這份播放清單（私人清單或 YouTube 暫時擋下查詢）。",
+    searchPlaylistCopied: "已複製播放清單到 KTV 清單：新增 {added} 首、跳過 {skipped} 首（共 {total} 首）。",
+    searchPlaylistImportFailed: "播放清單匯入失敗（{detail}）。",
+    searchSearching: "搜尋「{query}」中…",
+    searchNoResults: "搜尋不到結果（YouTube 可能暫時擋下查詢）。可以換關鍵字，或直接貼影片網址點歌。",
+    searchFound: "找到 {count} 首，點「＋點歌」加入佇列。",
+    searchFailed: "搜尋失敗（{detail}）。可以先在 YouTube 找到影片，再把網址貼到上面點歌。",
+    confirmCreatePlaylist: "還沒有 KTV 播放清單，要在你的 YouTube 建立一份私人「{title}」嗎？\n之後點歌會加進這份清單，播完自動刪除。",
+    toastCreatedStart: "已建立 KTV 清單「{title}」，開始點歌吧。",
+    defaultPlaylistTitle: "KTV歌單",
+    searchKeyword: "KTV 伴奏",
+    untitled: "(無標題)",
+    untitledPlaylist: "(未命名清單)",
+    offscreenJustification: "擷取 YouTube 分頁音訊並即時升降調後播放。",
+    errNoYouTubeTab: "找不到 YouTube 分頁，請先打開一支影片。",
+    errTabUnreachable: "連不上 YouTube 分頁，請重新整理該分頁再試。",
+    errCaptureFailed: "音訊擷取失敗：{detail}",
+    errPitchEnableFailed: "升降調啟用失敗：{detail}",
+    errPitchNeedTab: "請先打開 YouTube 影片分頁，再啟用升降調。",
+    errPitchPendingAuth: "最後一步授權：請點一下工具列的「KTV 點歌台」麥克風圖示，升降調就會啟用。",
+    errOpenYouTubeSignIn: "請先打開 YouTube 分頁並登入你的帳號。",
+    errApiFailed: "YouTube API 呼叫失敗。",
+    errCreatePlaylistNoId: "建立播放清單失敗，YouTube 沒有回傳清單 ID。",
+    errNoKtvPlaylist: "還沒找到 KTV 播放清單，按「連結／建立 KTV 清單」。",
+    errQueueEmpty: "KTV 清單播完了，點一首歌吧。",
+    errSongNotFound: "找不到這首歌。",
+    errSongNotFoundUpdated: "找不到這首歌，清單可能已更新。",
+    errPlaylistNoSongs: "這份播放清單讀不到歌曲（可能是空的或私人清單）。",
+    errRemovePlayedFailed: "從 KTV 清單刪除已唱歌曲失敗：{detail}",
+    errPageConfig: "讀不到 YouTube 頁面設定，請重新整理 YouTube 分頁。",
+    errNotSignedIn: "這個 YouTube 分頁還沒登入帳號，請先登入你的 YouTube 帳號。",
+    errApi: "YouTube API {endpoint} 失敗（HTTP {status}）：{detail}",
+  },
+  en: {
+    appName: "KTV Song Request",
+    actionTitle: "KTV Song Request (click on a YouTube tab to open)",
+    langAuto: "Auto",
+    autoNext: "Auto-play next song",
+    ktvPlaylistTitle: "▤ KTV Playlist",
+    queueCount: " ({total} songs)",
+    refreshKtvTitle: "Reload the KTV playlist",
+    clear: "Clear",
+    queueEmpty: "The KTV playlist is empty. Search below to request a song and playback starts right away.",
+    nowPlaying: "▶ Now Playing",
+    notPlayingYet: "Nothing playing yet",
+    togglePlayPause: "⏯ Play / Pause",
+    restart: "↺ Restart",
+    nextSong: "⏭ Next",
+    pitchSection: "Key Change (built-in pitch shift)",
+    pitchEnable: "♪ Pitch shift off (click to enable)",
+    pitchDisable: "♪ Pitch shift on (click to turn off)",
+    pitchPending: "♪ Waiting for permission: click the microphone icon in the toolbar",
+    pitchDown: "− Semitone",
+    pitchUp: "+ Semitone",
+    pitchReset: "Original key",
+    vocalEnable: "🎙 Vocal removal off (experimental, click to enable)",
+    vocalDisable: "🎙 Vocal removal on (click to turn off)",
+    vocalStrength: "Vocal removal strength",
+    pitchHintDefault: "Once enabled, use + / − to shift by semitones without changing speed. Each song's key is remembered and applied next time.",
+    pitchHintPending: "Chrome needs you to click the \"KTV Song Request\" microphone icon in the toolbar once to allow capturing this tab's audio. Pitch shift then starts automatically.",
+    pitchHintActiveOriginal: "Pitch shift is on, currently at the original key. Use + / − to shift by semitones.",
+    pitchHintActiveKey: "Current key {key}. Use + / − to change pitch; the key that fits you is remembered for next time.",
+    pitchHintRemembered: "This song's remembered key is {key}; it will be applied when pitch shift is enabled.",
+    myPlaylists: "💾 My YouTube Playlists",
+    mainNotLinked: "KTV playlist: not linked yet",
+    ensureMain: "Link / Create KTV Playlist",
+    toggleMyPlaylists: "Show / Hide My Playlists",
+    playlistsHint: "Only the KTV playlist ever plays, and each song is removed after it finishes. Other playlists can be copied into the KTV playlist in full (songs already there are skipped).",
+    searchSection: "🔍 Request a Song",
+    searchPlaceholder: "Song, artist, or paste a video / playlist URL",
+    search: "Search",
+    ktvOnlyLabel: "Karaoke versions only (adds \"{keyword}\")",
+    historySection: "🕘 Recently Sung",
+    nowNoVideo: "No video playing in the YouTube tab yet",
+    nowOpenYouTube: "Nothing playing yet (open YouTube first)",
+    play: "▶ Play",
+    pause: "⏸ Pause",
+    nowPlayingBadge: "▶ Now playing",
+    insertNext: "⤒ Next",
+    insertNextTitle: "Move to position 2 (play next)",
+    removeFromKtvTitle: "Remove from the KTV playlist",
+    addSong: "+ Add",
+    addSongTitle: "Add to the KTV playlist",
+    mainStatus: "KTV playlist: \"{title}\" · {total} songs (removed after playing)",
+    ytMainBadge: "KTV playlist (now playing from this)",
+    ytPlaylistMeta: "YouTube playlist",
+    copyToKtv: "Copy to KTV",
+    copyToKtvTitle: "Copy the whole playlist into the KTV playlist",
+    confirmClear: "Remove every song from the KTV playlist?",
+    toastCleared: "KTV playlist cleared.",
+    toastRemoved: "Removed from the KTV playlist ({total} left).",
+    toastInserted: "Moved to position 2 — it plays next.",
+    toastAlreadyFront: "That song is already near the front.",
+    toastAddedTotal: "Added to the KTV playlist ({total} songs)",
+    toastCopying: "Copying \"{title}\" into the KTV playlist…",
+    toastCopied: "\"{title}\" copied: {added} added, {skipped} already there skipped, KTV playlist now has {total} songs. Lists reloaded.",
+    toastLinking: "Linking the KTV playlist…",
+    toastCreatedPlaylist: "Created the private playlist \"{title}\" on your YouTube.",
+    toastLinked: "KTV playlist linked: \"{title}\", {total} songs.",
+    toastLoadingPlaylists: "Loading your YouTube playlists…",
+    toastFoundPlaylists: "Found {count} playlists; copy any of them into the KTV playlist. Click the button again to hide the list.",
+    toastNoPlaylists: "No playlists in this account yet.",
+    toastVocalOn: "Vocal removal on (experimental): the center vocal is pushed down. Results depend on the mix; karaoke tracks don't need it.",
+    toastVocalOff: "Vocal removal off.",
+    toastPitchOff: "Pitch shift off; back to the original key.",
+    toastPitchOn: "Pitch shift on.",
+    toastInsertedSong: "Playing next: {title}",
+    toastAddedSongTotal: "Added to the KTV playlist ({total} songs): {title}",
+    toastQueued: "Requested — KTV playlist now has {total} songs: {title}",
+    searchReadingPlaylist: "Reading the playlist…",
+    searchPlaylistUnreadable: "Couldn't read that playlist (it may be private, or YouTube is throttling queries).",
+    searchPlaylistCopied: "Playlist copied into the KTV playlist: {added} added, {skipped} skipped ({total} total).",
+    searchPlaylistImportFailed: "Playlist import failed ({detail}).",
+    searchSearching: "Searching for \"{query}\"…",
+    searchNoResults: "No results (YouTube may be throttling queries). Try other keywords, or paste a video URL to request it.",
+    searchFound: "Found {count} songs. Click \"+ Add\" to queue one.",
+    searchFailed: "Search failed ({detail}). Find the video on YouTube first, then paste its URL above.",
+    confirmCreatePlaylist: "No KTV playlist yet. Create a private \"{title}\" playlist on your YouTube?\nRequested songs go into it and are removed after playing.",
+    toastCreatedStart: "KTV playlist \"{title}\" created — start requesting songs.",
+    defaultPlaylistTitle: "KTV Playlist",
+    searchKeyword: "karaoke instrumental",
+    untitled: "(untitled)",
+    untitledPlaylist: "(untitled playlist)",
+    offscreenJustification: "Capture the YouTube tab's audio, pitch-shift it in real time, and play it back.",
+    errNoYouTubeTab: "No YouTube tab found. Open a video first.",
+    errTabUnreachable: "Can't reach the YouTube tab. Reload that tab and try again.",
+    errCaptureFailed: "Audio capture failed: {detail}",
+    errPitchEnableFailed: "Couldn't enable pitch shift: {detail}",
+    errPitchNeedTab: "Open a YouTube video tab first, then enable pitch shift.",
+    errPitchPendingAuth: "One last permission step: click the \"KTV Song Request\" microphone icon in the toolbar and pitch shift will turn on.",
+    errOpenYouTubeSignIn: "Open a YouTube tab and sign in to your account first.",
+    errApiFailed: "YouTube API call failed.",
+    errCreatePlaylistNoId: "Couldn't create the playlist; YouTube returned no playlist ID.",
+    errNoKtvPlaylist: "No KTV playlist found yet. Click \"Link / Create KTV Playlist\".",
+    errQueueEmpty: "The KTV playlist is finished — request a song.",
+    errSongNotFound: "Couldn't find that song.",
+    errSongNotFoundUpdated: "Couldn't find that song; the playlist may have changed.",
+    errPlaylistNoSongs: "No songs could be read from that playlist (it may be empty or private).",
+    errRemovePlayedFailed: "Failed to remove the finished song from the KTV playlist: {detail}",
+    errPageConfig: "Couldn't read the YouTube page settings. Reload the YouTube tab.",
+    errNotSignedIn: "This YouTube tab isn't signed in. Sign in to your YouTube account first.",
+    errApi: "YouTube API {endpoint} failed (HTTP {status}): {detail}",
+  },
+  zh_CN: {
+    appName: "KTV 点歌台",
+    actionTitle: "KTV 点歌台（在 YouTube 标签页点我打开）",
+    langAuto: "自动",
+    autoNext: "播完自动接下一首",
+    ktvPlaylistTitle: "▤ KTV 播放列表",
+    queueCount: "（共 {total} 首）",
+    refreshKtvTitle: "重新读取 KTV 列表",
+    clear: "清空",
+    queueEmpty: "KTV 列表是空的，在下面搜索点歌，点了就开始播。",
+    nowPlaying: "▶ 正在播放",
+    notPlayingYet: "尚未播放",
+    togglePlayPause: "⏯ 播放 / 暂停",
+    restart: "↺ 重唱",
+    nextSong: "⏭ 下一首",
+    pitchSection: "升降 Key（内建升降调）",
+    pitchEnable: "♪ 升降调未启用（点此启用）",
+    pitchDisable: "♪ 升降调已启用（点此关闭）",
+    pitchPending: "♪ 等待授权：请点工具栏麦克风图标",
+    pitchDown: "− 降半音",
+    pitchUp: "＋ 升半音",
+    pitchReset: "回原调",
+    vocalEnable: "🎙 去人声未启用（实验，点此启用）",
+    vocalDisable: "🎙 去人声已启用（点此关闭）",
+    vocalStrength: "去人声强度",
+    pitchHintDefault: "启用后按 ＋ / − 直接升降半音，不改变速度；每首歌的调性会记住，下次自动套用。",
+    pitchHintPending: "Chrome 需要你亲手点一次工具栏的「KTV 点歌台」麦克风图标授权捕获这个标签页的声音，点完升降调自动启用。",
+    pitchHintActiveOriginal: "升降调已启用，目前原调，按 ＋ / − 直接升降半音。",
+    pitchHintActiveKey: "目前调性 {key}，按 ＋ / − 直接改变音高，适合的调性已记住，下次自动套用。",
+    pitchHintRemembered: "这首歌记住的调性是 {key}，启用升降调后自动套用。",
+    myPlaylists: "💾 我的 YouTube 播放列表",
+    mainNotLinked: "KTV 列表：尚未关联",
+    ensureMain: "关联／建立 KTV 列表",
+    toggleMyPlaylists: "显示／关闭 我的播放列表",
+    playlistsHint: "永远只播 KTV 列表，播完一首就从列表删除。其他播放列表可整份复制进 KTV 列表（已有的歌跳过）。",
+    searchSection: "🔍 点歌",
+    searchPlaceholder: "歌名、歌手，或贴视频／播放列表网址",
+    search: "搜索",
+    ktvOnlyLabel: "只找 KTV 伴奏版（自动加上「{keyword}」）",
+    historySection: "🕘 最近唱过",
+    nowNoVideo: "YouTube 标签页尚未播放视频",
+    nowOpenYouTube: "尚未播放（请先打开 YouTube）",
+    play: "▶ 播放",
+    pause: "⏸ 暂停",
+    nowPlayingBadge: "▶ 正在播放",
+    insertNext: "⤒ 插播",
+    insertNextTitle: "插播到第 2 首",
+    removeFromKtvTitle: "从 KTV 列表删除",
+    addSong: "＋点歌",
+    addSongTitle: "加入 KTV 列表",
+    mainStatus: "KTV 列表：「{title}」· 共 {total} 首（播完自动删除）",
+    ytMainBadge: "KTV 列表（正在播这份）",
+    ytPlaylistMeta: "YouTube 播放列表",
+    copyToKtv: "复制到 KTV",
+    copyToKtvTitle: "整份复制到 KTV 列表",
+    confirmClear: "清空 KTV 列表里所有歌曲？",
+    toastCleared: "KTV 列表已清空。",
+    toastRemoved: "已从 KTV 列表删除（剩 {total} 首）。",
+    toastInserted: "已插播到第 2 首，下一首就唱。",
+    toastAlreadyFront: "这首已经在前面了。",
+    toastAddedTotal: "已加入 KTV 列表（共 {total} 首）",
+    toastCopying: "复制「{title}」到 KTV 列表中…",
+    toastCopied: "「{title}」已复制：新增 {added} 首、跳过已有 {skipped} 首，KTV 列表共 {total} 首，歌单已重新载入。",
+    toastLinking: "关联 KTV 列表中…",
+    toastCreatedPlaylist: "已在你的 YouTube 建立私人播放列表「{title}」。",
+    toastLinked: "KTV 列表已关联「{title}」，共 {total} 首。",
+    toastLoadingPlaylists: "读取你的 YouTube 播放列表中…",
+    toastFoundPlaylists: "找到 {count} 份播放列表，可整份复制到 KTV 列表。再按一次按钮可关闭列表。",
+    toastNoPlaylists: "账号里还没有播放列表。",
+    toastVocalOn: "去人声已启用（实验）：中央人声会被压低。原曲效果依混音而定，KTV 伴奏不用开。",
+    toastVocalOff: "去人声已关闭。",
+    toastPitchOff: "升降调已关闭，回到原调播放。",
+    toastPitchOn: "升降调已启用。",
+    toastInsertedSong: "已插播到第 2 首：{title}",
+    toastAddedSongTotal: "已加入 KTV 列表（共 {total} 首）：{title}",
+    toastQueued: "已点歌，KTV 列表共 {total} 首：{title}",
+    searchReadingPlaylist: "读取播放列表中…",
+    searchPlaylistUnreadable: "读不到这份播放列表（私人列表或 YouTube 暂时挡下查询）。",
+    searchPlaylistCopied: "已复制播放列表到 KTV 列表：新增 {added} 首、跳过 {skipped} 首（共 {total} 首）。",
+    searchPlaylistImportFailed: "播放列表导入失败（{detail}）。",
+    searchSearching: "搜索「{query}」中…",
+    searchNoResults: "搜索不到结果（YouTube 可能暂时挡下查询）。可以换关键词，或直接贴视频网址点歌。",
+    searchFound: "找到 {count} 首，点「＋点歌」加入队列。",
+    searchFailed: "搜索失败（{detail}）。可以先在 YouTube 找到视频，再把网址贴到上面点歌。",
+    confirmCreatePlaylist: "还没有 KTV 播放列表，要在你的 YouTube 建立一份私人「{title}」吗？\n之后点歌会加进这份列表，播完自动删除。",
+    toastCreatedStart: "已建立 KTV 列表「{title}」，开始点歌吧。",
+    defaultPlaylistTitle: "KTV歌单",
+    searchKeyword: "KTV 伴奏",
+    untitled: "(无标题)",
+    untitledPlaylist: "(未命名列表)",
+    offscreenJustification: "捕获 YouTube 标签页音频并实时升降调后播放。",
+    errNoYouTubeTab: "找不到 YouTube 标签页，请先打开一支视频。",
+    errTabUnreachable: "连不上 YouTube 标签页，请重新整理该标签页再试。",
+    errCaptureFailed: "音频捕获失败：{detail}",
+    errPitchEnableFailed: "升降调启用失败：{detail}",
+    errPitchNeedTab: "请先打开 YouTube 视频标签页，再启用升降调。",
+    errPitchPendingAuth: "最后一步授权：请点一下工具栏的「KTV 点歌台」麦克风图标，升降调就会启用。",
+    errOpenYouTubeSignIn: "请先打开 YouTube 标签页并登录你的账号。",
+    errApiFailed: "YouTube API 调用失败。",
+    errCreatePlaylistNoId: "建立播放列表失败，YouTube 没有回传列表 ID。",
+    errNoKtvPlaylist: "还没找到 KTV 播放列表，按「关联／建立 KTV 列表」。",
+    errQueueEmpty: "KTV 列表播完了，点一首歌吧。",
+    errSongNotFound: "找不到这首歌。",
+    errSongNotFoundUpdated: "找不到这首歌，列表可能已更新。",
+    errPlaylistNoSongs: "这份播放列表读不到歌曲（可能是空的或私人列表）。",
+    errRemovePlayedFailed: "从 KTV 列表删除已唱歌曲失败：{detail}",
+    errPageConfig: "读不到 YouTube 页面设置，请重新整理 YouTube 标签页。",
+    errNotSignedIn: "这个 YouTube 标签页还没登录账号，请先登录你的 YouTube 账号。",
+    errApi: "YouTube API {endpoint} 失败（HTTP {status}）：{detail}",
+  },
+};
+
+export function detectLang() {
+  let raw = "";
+  try {
+    raw = globalThis.chrome?.i18n?.getUILanguage?.() || "";
+  } catch { /* not in an extension context */ }
+  if (!raw) {
+    try { raw = globalThis.navigator?.language || ""; } catch { /* Node */ }
+  }
+  const tag = String(raw).toLowerCase().replace(/_/g, "-");
+  if (tag.startsWith("zh")) {
+    if (/(^|-)(tw|hk|mo|hant)(-|$)/.test(tag)) return "zh_TW";
+    if (/(^|-)(cn|sg|hans)(-|$)/.test(tag)) return "zh_CN";
+    return "zh_TW";
+  }
+  return "en";
+}
+
+/** Resolve a stored setting ("auto" | lang) to an actual language. */
+export function resolveLang(setting) {
+  return LANGS.includes(setting) ? setting : detectLang();
+}
+
+export function t(lang, key, vars) {
+  const dict = STRINGS[lang] || STRINGS.zh_TW;
+  let text = dict[key] ?? STRINGS.zh_TW[key] ?? key;
+  if (vars) {
+    text = text.replace(/\{(\w+)\}/g, (m, name) =>
+      vars[name] === undefined ? m : String(vars[name]));
+  }
+  return text;
+}
+
+/**
+ * Translate an internal error value for display. Internal errors are either
+ * a dictionary key ("errNoYouTubeTab"), a code with detail
+ * ("ERR_CAPTURE_FAILED:<detail>"), or a content-script code
+ * ("ERR_PAGE_CONFIG", "ERR_NOT_SIGNED_IN", "ERR_API:<endpoint>:<status>:<detail>").
+ * Unknown text passes through unchanged so HTTP status / YouTube messages
+ * are never lost.
+ */
+export function translateError(lang, message) {
+  const msg = String(message ?? "");
+  if (!msg) return msg;
+  if (msg === "ERR_PAGE_CONFIG") return t(lang, "errPageConfig");
+  if (msg === "ERR_NOT_SIGNED_IN") return t(lang, "errNotSignedIn");
+  if (msg.startsWith("ERR_API:")) {
+    const rest = msg.slice("ERR_API:".length);
+    const first = rest.indexOf(":");
+    const second = first === -1 ? -1 : rest.indexOf(":", first + 1);
+    if (first !== -1 && second !== -1) {
+      return t(lang, "errApi", {
+        endpoint: rest.slice(0, first),
+        status: rest.slice(first + 1, second),
+        detail: rest.slice(second + 1),
+      });
+    }
+    return msg;
+  }
+  const coded = [
+    ["ERR_CAPTURE_FAILED:", "errCaptureFailed"],
+    ["ERR_PITCH_FAILED:", "errPitchEnableFailed"],
+    ["ERR_REMOVE_PLAYED_FAILED:", "errRemovePlayedFailed"],
+  ];
+  for (const [prefix, key] of coded) {
+    if (msg.startsWith(prefix)) {
+      return t(lang, key, { detail: translateError(lang, msg.slice(prefix.length)) });
+    }
+  }
+  if (/^err[A-Z]/.test(msg) && (STRINGS[lang]?.[msg] || STRINGS.zh_TW[msg])) {
+    return t(lang, msg);
+  }
+  return msg;
+}
+
+export { STRINGS };

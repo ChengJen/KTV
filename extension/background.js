@@ -8,8 +8,9 @@ import {
   pickMainPlaylist,
   watchUrl,
 } from "./lib.js";
+import { resolveLang, t, translateError } from "./i18n.js";
 
-const DEFAULTS = { autoNext: true, pitchByVideo: {}, history: [], mainPlaylist: null, currentEntry: null, playedSetVideoIds: [], vocalRemoval: false, vocalStrength: 90 };
+const DEFAULTS = { autoNext: true, pitchByVideo: {}, history: [], mainPlaylist: null, currentEntry: null, playedSetVideoIds: [], vocalRemoval: false, vocalStrength: 90, lang: "auto" };
 
 let invokedTabId = null;
 const currentByTab = new Map(); // tabId -> {videoId,title,channel,durationText,paused}
@@ -22,6 +23,11 @@ async function loadStore() {
 }
 async function saveStore(patch) {
   await chrome.storage.local.set(patch);
+}
+
+/** Resolved UI language from the stored setting ("auto" detects). */
+async function currentLang() {
+  return resolveLang((await loadStore()).lang);
 }
 
 function isYouTubeUrl(url) {
@@ -53,10 +59,13 @@ async function buildState() {
   const target = await resolveTargetTab();
   const current = target ? currentByTab.get(target.id) || null : null;
   const remembered = current?.videoId ? store.pitchByVideo[current.videoId] : undefined;
+  const lang = resolveLang(store.lang);
   return {
+    lang,
+    langSetting: store.lang || "auto",
     ktvSongs: ktv.songs,
     ktvTotal: ktv.songs.length,
-    ktvError: ktv.error,
+    ktvError: ktv.error ? translateError(lang, ktv.error) : ktv.error,
     currentEntry: store.currentEntry,
     autoNext: store.autoNext,
     history: store.history,
@@ -70,7 +79,7 @@ async function buildState() {
       pending: pitch.pending,
       vocal: !!store.vocalRemoval,
       vocalStrength: store.vocalStrength ?? 90,
-      error: pitch.error,
+      error: pitch.error ? translateError(lang, pitch.error) : pitch.error,
       onTargetTab: pitch.active && target && pitch.tabId === target.id,
     },
   };
@@ -128,13 +137,13 @@ async function sendToTab(tabId, message) {
 async function playerCommand(command) {
   const target = await resolveTargetTab();
   if (!target || !isYouTubeUrl(target.url || "")) {
-    return { ok: false, error: "找不到 YouTube 分頁，請先打開一支影片。" };
+    return { ok: false, error: "errNoYouTubeTab" };
   }
   try {
     await sendToTab(target.id, { type: "player-command", command });
     return { ok: true };
   } catch {
-    return { ok: false, error: "連不上 YouTube 分頁，請重新整理該分頁再試。" };
+    return { ok: false, error: "errTabUnreachable" };
   }
 }
 
@@ -145,7 +154,7 @@ async function ensureOffscreen() {
   await chrome.offscreen.createDocument({
     url: "offscreen.html",
     reasons: ["USER_MEDIA"],
-    justification: "擷取 YouTube 分頁音訊並即時升降調後播放。",
+    justification: t(await currentLang(), "offscreenJustification"),
   });
 }
 
@@ -190,7 +199,7 @@ async function finishEnablePitch(target, streamIdPromise) {
     const streamId = await streamIdPromise;
     await ensureOffscreen();
     const res = await sendToOffscreen({ type: "capture-start", streamId, semitones, vocal: !!store.vocalRemoval, strength: (store.vocalStrength ?? 90) / 100 });
-    if (!res?.ok) throw new Error(res?.error || "音訊擷取失敗");
+    if (!res?.ok) throw new Error(`ERR_CAPTURE_FAILED:${res?.error || "unknown"}`);
   } catch (err) {
     const msg = String(err?.message || err);
     if (/activeTab|permission|invoked|Cannot capture|not allowed/i.test(msg)) {
@@ -200,12 +209,12 @@ async function finishEnablePitch(target, streamIdPromise) {
       return {
         ok: false,
         pending: true,
-        error: "最後一步授權：請點一下工具列的「KTV 點歌台」麥克風圖示，升降調就會啟用。",
+        error: "errPitchPendingAuth",
       };
     }
     pitch.error = msg;
     await broadcast();
-    return { ok: false, error: `升降調啟用失敗：${msg}` };
+    return { ok: false, error: `ERR_PITCH_FAILED:${msg}` };
   }
   pitch = { active: true, tabId: target.id, semitones, pending: false, pendingSemitones: null, error: null };
   await broadcast();
@@ -215,7 +224,7 @@ async function finishEnablePitch(target, streamIdPromise) {
 async function enablePitch() {
   const target = await resolveTargetTab();
   if (!target || !isYouTubeUrl(target.url || "")) {
-    return { ok: false, error: "請先打開 YouTube 影片分頁，再啟用升降調。" };
+    return { ok: false, error: "errPitchNeedTab" };
   }
   if (pitch.active && pitch.tabId === target.id) return { ok: true };
   if (pitch.active) await disablePitch();
@@ -278,15 +287,15 @@ let ktv = { songs: [], error: null, fetchedAt: 0 };
 async function ytApi(endpoint, payload) {
   const target = await resolveTargetTab();
   if (!target || !isYouTubeUrl(target.url || "")) {
-    throw new Error("請先打開 YouTube 分頁並登入你的帳號。");
+    throw new Error("errOpenYouTubeSignIn");
   }
   let res;
   try {
     res = await sendToTab(target.id, { type: "yt-api", endpoint, payload });
   } catch {
-    throw new Error("連不上 YouTube 分頁，請重新整理該分頁再試。");
+    throw new Error("errTabUnreachable");
   }
-  if (!res?.ok) throw new Error(res?.error || "YouTube API 呼叫失敗。");
+  if (!res?.ok) throw new Error(res?.error || "errApiFailed");
   return res.data;
 }
 
@@ -302,35 +311,36 @@ async function listAccountPlaylists() {
         videoIds: [probeVideoId],
         excludeWatchLater: false,
       });
-      const playlists = parseAddToPlaylistOptions(data);
+      const playlists = parseAddToPlaylistOptions(data, await currentLang());
       if (playlists.length) return playlists;
     } catch {
       // Fall through to the playlist aggregation browse below.
     }
   }
   const data = await ytApi("browse", { browseId: "FEplaylist_aggregation" });
-  return parsePlaylistAggregation(data);
+  return parsePlaylistAggregation(data, await currentLang());
 }
 
 async function playlistSongs(playlistId) {
   const data = await ytApi("browse", { browseId: `VL${playlistId}` });
-  return parsePlaylistBrowseSongs(data);
+  return parsePlaylistBrowseSongs(data, 500, await currentLang());
 }
 
 async function ensureMainPlaylist({ create = false } = {}) {
   const store = await loadStore();
   if (store.mainPlaylist?.playlistId) return { main: store.mainPlaylist, created: false };
   const playlists = await listAccountPlaylists();
-  let main = pickMainPlaylist(playlists);
+  const defaultTitle = t(resolveLang(store.lang), "defaultPlaylistTitle");
+  let main = pickMainPlaylist(playlists, defaultTitle);
   let created = false;
   if (!main && create) {
     const data = await ytApi("playlist/create", {
-      title: "KTV歌單",
+      title: defaultTitle,
       privacyStatus: "PRIVATE",
       videoIds: [],
     });
-    if (!data?.playlistId) throw new Error("建立播放清單失敗，YouTube 沒有回傳清單 ID。");
-    main = { playlistId: data.playlistId, title: "KTV歌單" };
+    if (!data?.playlistId) throw new Error("errCreatePlaylistNoId");
+    main = { playlistId: data.playlistId, title: defaultTitle };
     created = true;
   }
   if (main) {
@@ -343,7 +353,7 @@ async function refreshKtv() {
   try {
     const { main } = await ensureMainPlaylist();
     if (!main) {
-      ktv = { songs: [], error: "還沒找到 KTV 播放清單，按「連結／建立 KTV 清單」。", fetchedAt: Date.now() };
+      ktv = { songs: [], error: "errNoKtvPlaylist", fetchedAt: Date.now() };
       return ktv;
     }
     const store = await loadStore();
@@ -425,7 +435,7 @@ async function advanceKtv() {
       await removeKtvEntry(entry);
     } catch (err) {
       // Already marked as played locally, so it will not replay.
-      ktv.error = `從 KTV 清單刪除已唱歌曲失敗：${err.message || err}`;
+      ktv.error = `ERR_REMOVE_PLAYED_FAILED:${err.message || err}`;
     }
     await refreshKtv();
   }
@@ -433,13 +443,13 @@ async function advanceKtv() {
   if (!next) {
     await saveStore({ currentEntry: null });
     await broadcast();
-    return { ok: false, error: "KTV 清單播完了，點一首歌吧。" };
+    return { ok: false, error: "errQueueEmpty" };
   }
   return playKtvEntry(next);
 }
 
 async function addSongToKtv(song, position = "end") {
-  if (!song?.videoId) return { ok: false, error: "找不到這首歌。" };
+  if (!song?.videoId) return { ok: false, error: "errSongNotFound" };
   await ensureMainPlaylist({ create: true });
   const beforeIds = new Set(ktv.songs.map((s) => s.setVideoId));
   const wasEmpty = ktv.songs.length === 0;
@@ -575,32 +585,48 @@ chrome.tabs.onActivated.addListener(() => { broadcast(); });
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || message.target === "offscreen") return false;
   (async () => {
+    // Translate internal error codes/keys into the UI language on the way out.
+    const lang = await currentLang().catch(() => "zh_TW");
+    const respond = (obj) => {
+      if (obj && typeof obj.error === "string" && obj.error) {
+        obj = { ...obj, error: translateError(lang, obj.error) };
+      }
+      sendResponse(obj);
+    };
     try {
       switch (message.type) {
         case "get-state":
           await refreshKtvIfStale();
-          sendResponse({ ok: true, state: await buildState() });
+          respond({ ok: true, state: await buildState() });
           break;
         case "ktv-refresh":
           await refreshKtv();
-          sendResponse({ ok: true, state: await buildState() });
+          respond({ ok: true, state: await buildState() });
           break;
         case "set-auto-next":
           await saveStore({ autoNext: !!message.value });
           await broadcast();
-          sendResponse({ ok: true });
+          respond({ ok: true });
           break;
+        case "set-lang": {
+          const value = ["auto", "zh_TW", "en", "zh_CN"].includes(message.value)
+            ? message.value : "auto";
+          await saveStore({ lang: value });
+          await broadcast();
+          respond({ ok: true, state: await buildState() });
+          break;
+        }
         case "queue-add":
-          sendResponse(await addSongToKtv(message.song, message.position || "end"));
+          respond(await addSongToKtv(message.song, message.position || "end"));
           break;
         case "queue-add-many":
-          sendResponse(await addSongsToKtv(message.songs || []));
+          respond(await addSongsToKtv(message.songs || []));
           break;
         case "ktv-remove": {
           await refreshKtv();
           const entry = ktv.songs.find((s) => s.setVideoId === message.setVideoId)
             || ktv.songs[message.index];
-          if (!entry) { sendResponse({ ok: false, error: "找不到這首歌，清單可能已更新。" }); break; }
+          if (!entry) { respond({ ok: false, error: "errSongNotFoundUpdated" }); break; }
           const store = await loadStore();
           const isCurrent = store.currentEntry?.setVideoId === entry.setVideoId;
           await removeKtvEntry(entry);
@@ -610,7 +636,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             if (ktv.songs.length) await playKtvEntry(ktv.songs[0]);
             else await broadcast();
           }
-          sendResponse({ ok: true, total: ktv.songs.length });
+          respond({ ok: true, total: ktv.songs.length });
           break;
         }
         case "ktv-move-front": {
@@ -620,7 +646,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             || ktv.songs[message.index];
           const second = ktv.songs[1];
           if (!entry || !second || entry.setVideoId === second.setVideoId) {
-            sendResponse({ ok: true, moved: false });
+            respond({ ok: true, moved: false });
             break;
           }
           await editKtv([{
@@ -629,7 +655,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             movedSetVideoIdSuccessor: second.setVideoId,
           }]);
           await refreshKtv();
-          sendResponse({ ok: true, moved: true });
+          respond({ ok: true, moved: true });
           break;
         }
         case "ktv-clear": {
@@ -645,21 +671,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             await editKtv(entries.map((s) => ({ action: "ACTION_REMOVE_VIDEO", setVideoId: s.setVideoId })));
           }
           await refreshKtv();
-          sendResponse({ ok: true, total: ktv.songs.length });
+          respond({ ok: true, total: ktv.songs.length });
           break;
         }
         case "play-next":
-          sendResponse(await playNext());
+          respond(await playNext());
           break;
         case "yt-playlists": {
           const playlists = await listAccountPlaylists();
-          sendResponse({ ok: true, playlists });
+          respond({ ok: true, playlists });
           break;
         }
         case "yt-main-check": {
           const { main, playlists } = await ensureMainPlaylist();
           if (main) await refreshKtv();
-          sendResponse({
+          respond({
             ok: true,
             mainPlaylist: main,
             needsCreate: !main,
@@ -671,44 +697,51 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         case "yt-main-ensure": {
           const { main, created, playlists } = await ensureMainPlaylist({ create: true });
           await refreshKtv();
-          sendResponse({ ok: true, mainPlaylist: main, created, total: ktv.songs.length, playlists });
+          respond({ ok: true, mainPlaylist: main, created, total: ktv.songs.length, playlists });
           break;
         }
         case "yt-copy-to-ktv": {
           const songs = await playlistSongs(message.playlistId);
           if (!songs.length) {
-            sendResponse({ ok: false, error: "這份播放清單讀不到歌曲（可能是空的或私人清單）。" });
+            respond({ ok: false, error: "errPlaylistNoSongs" });
             break;
           }
-          sendResponse(await addSongsToKtv(songs));
+          respond(await addSongsToKtv(songs));
           break;
         }
         case "player-command":
-          sendResponse(await playerCommand(message.command));
+          respond(await playerCommand(message.command));
           break;
         case "pitch-enable":
-          sendResponse(await enablePitch());
+          respond(await enablePitch());
           break;
         case "pitch-disable":
-          sendResponse(await disablePitch());
+          respond(await disablePitch());
           break;
         case "pitch-set":
-          sendResponse(await setPitch(message.semitones));
+          respond(await setPitch(message.semitones));
           break;
         case "vocal-toggle": {
           const store = await loadStore();
+          // After an extension reload/update the tab capture is gone but
+          // vocalRemoval stays on in storage; clicking then must re-start
+          // capture, not flip the setting off.
+          if (store.vocalRemoval && !pitch.active) {
+            respond({ ...(await enablePitch()), vocal: true });
+            break;
+          }
           const vocal = !store.vocalRemoval;
           await saveStore({ vocalRemoval: vocal });
           if (pitch.active) {
             await sendToOffscreen({ type: "vocal-set", vocal, strength: (store.vocalStrength ?? 90) / 100 }).catch(() => {});
             await broadcast();
-            sendResponse({ ok: true, vocal });
+            respond({ ok: true, vocal });
           } else if (vocal) {
             // Vocal removal rides the same tab capture as pitch shifting.
-            sendResponse({ ...(await enablePitch()), vocal });
+            respond({ ...(await enablePitch()), vocal });
           } else {
             await broadcast();
-            sendResponse({ ok: true, vocal });
+            respond({ ok: true, vocal });
           }
           break;
         }
@@ -722,33 +755,33 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               type: "vocal-set", vocal: value > 0, strength: value / 100,
             }).catch(() => {});
             await broadcast();
-            sendResponse({ ok: true, value });
+            respond({ ok: true, value });
           } else if (value > 0 && !pitch.pending) {
-            sendResponse({ ...(await enablePitch()), value });
+            respond({ ...(await enablePitch()), value });
           } else {
             await broadcast();
-            sendResponse({ ok: true, value });
+            respond({ ok: true, value });
           }
           break;
         }
         case "player-state":
           if (sender.tab?.id != null) await onPlayerState(sender.tab.id, message.state);
-          sendResponse({ ok: true });
+          respond({ ok: true });
           break;
         case "player-ended":
           if (sender.tab?.id != null) await onPlayerEnded(sender.tab.id, message.videoId);
-          sendResponse({ ok: true });
+          respond({ ok: true });
           break;
         case "capture-ended":
           pitch = { active: false, tabId: null, semitones: pitch.semitones, pending: false, pendingSemitones: null, error: null };
           await broadcast();
-          sendResponse({ ok: true });
+          respond({ ok: true });
           break;
         default:
-          sendResponse({ ok: false, error: "unknown message" });
+          respond({ ok: false, error: "unknown message" });
       }
     } catch (err) {
-      sendResponse({ ok: false, error: String(err?.message || err) });
+      respond({ ok: false, error: String(err?.message || err) });
     }
   })();
   return true; // async response

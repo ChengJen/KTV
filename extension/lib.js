@@ -44,11 +44,19 @@ export function watchUrl(videoId) {
 }
 
 /** Append KTV keywords unless the query already asks for a backing track. */
-export function buildSearchQuery(raw, ktvOnly) {
+export function buildSearchQuery(raw, ktvOnly, lang = "zh_TW") {
   const q = String(raw || "").trim();
   if (!q || !ktvOnly) return q;
   if (/ktv|伴奏|卡拉|karaoke|instrumental/i.test(q)) return q;
-  return `${q} KTV 伴奏`;
+  return lang === "en" ? `${q} karaoke instrumental` : `${q} KTV 伴奏`;
+}
+
+// Fallback labels for entries YouTube returns without a title.
+function untitledLabel(lang) {
+  return lang === "en" ? "(untitled)" : lang === "zh_CN" ? "(无标题)" : "(無標題)";
+}
+function untitledPlaylistLabel(lang) {
+  return lang === "en" ? "(untitled playlist)" : lang === "zh_CN" ? "(未命名列表)" : "(未命名清單)";
 }
 
 function runsText(node) {
@@ -97,7 +105,7 @@ export function extractInitialData(html) {
 }
 
 /** Collect video results from parsed ytInitialData, de-duplicated, in order. */
-export function parseSearchResults(data, limit = 20) {
+export function parseSearchResults(data, limit = 20, lang = "zh_TW") {
   const results = [];
   const seen = new Set();
   const walk = (node) => {
@@ -112,7 +120,7 @@ export function parseSearchResults(data, limit = 20) {
       const thumbs = v.thumbnail?.thumbnails || [];
       results.push({
         videoId: v.videoId,
-        title: runsText(v.title) || "(無標題)",
+        title: runsText(v.title) || untitledLabel(lang),
         channel: runsText(v.ownerText) || runsText(v.longBylineText) || "",
         durationText: runsText(v.lengthText) || "",
         thumbnail: thumbs.length ? thumbs[thumbs.length - 1].url : "",
@@ -125,10 +133,10 @@ export function parseSearchResults(data, limit = 20) {
   return results;
 }
 
-export function parseSearchHtml(html, limit = 20) {
+export function parseSearchHtml(html, limit = 20, lang = "zh_TW") {
   const data = extractInitialData(html);
   if (!data) return [];
-  return parseSearchResults(data, limit);
+  return parseSearchResults(data, limit, lang);
 }
 
 /** Extract a playlist id from a YouTube playlist URL. Returns null if none. */
@@ -155,7 +163,7 @@ export function extractPlaylistId(input) {
  * Each entry keeps its setVideoId (the per-entry id needed to remove or
  * move that exact occurrence). Pass dedupe:false to keep duplicate songs.
  */
-export function parsePlaylistResults(data, limit = 200, { dedupe = true } = {}) {
+export function parsePlaylistResults(data, limit = 200, { dedupe = true, lang = "zh_TW" } = {}) {
   const results = [];
   const seen = new Set();
   const walk = (node) => {
@@ -171,7 +179,7 @@ export function parsePlaylistResults(data, limit = 200, { dedupe = true } = {}) 
       results.push({
         videoId: v.videoId,
         setVideoId: v.setVideoId || "",
-        title: runsText(v.title) || "(無標題)",
+        title: runsText(v.title) || untitledLabel(lang),
         channel: runsText(v.shortBylineText) || "",
         durationText: runsText(v.lengthText) || "",
         thumbnail: thumbs.length ? thumbs[thumbs.length - 1].url : "",
@@ -184,10 +192,10 @@ export function parsePlaylistResults(data, limit = 200, { dedupe = true } = {}) 
   return results;
 }
 
-export function parsePlaylistHtml(html, limit = 200) {
+export function parsePlaylistHtml(html, limit = 200, lang = "zh_TW") {
   const data = extractInitialData(html);
   if (!data) return [];
-  return parsePlaylistResults(data, limit);
+  return parsePlaylistResults(data, limit, { lang });
 }
 
 /**
@@ -220,7 +228,7 @@ export function songListText(songs) {
  * Parse the account's playlists from a playlist/get_add_to_playlist response.
  * Each option: {playlistId, title, privacy, contains}.
  */
-export function parseAddToPlaylistOptions(data) {
+export function parseAddToPlaylistOptions(data, lang = "zh_TW") {
   const results = [];
   const seen = new Set();
   const walk = (node) => {
@@ -234,7 +242,7 @@ export function parseAddToPlaylistOptions(data) {
       seen.add(opt.playlistId);
       results.push({
         playlistId: opt.playlistId,
-        title: runsText(opt.title) || "(未命名清單)",
+        title: runsText(opt.title) || untitledPlaylistLabel(lang),
         privacy: opt.privacy || "",
         contains: !!opt.containsSelectedVideos,
       });
@@ -249,13 +257,13 @@ export function parseAddToPlaylistOptions(data) {
  * Parse the account's playlists from a browse FEplaylist_aggregation
  * response (lockupViewModel / gridPlaylistRenderer / playlistRenderer).
  */
-export function parsePlaylistAggregation(data) {
+export function parsePlaylistAggregation(data, lang = "zh_TW") {
   const results = [];
   const seen = new Set();
   const push = (playlistId, title) => {
     if (playlistId && !seen.has(playlistId)) {
       seen.add(playlistId);
-      results.push({ playlistId, title: title || "(未命名清單)", privacy: "", contains: false });
+      results.push({ playlistId, title: title || untitledPlaylistLabel(lang), privacy: "", contains: false });
     }
   };
   const walk = (node) => {
@@ -280,8 +288,8 @@ export function parsePlaylistAggregation(data) {
 }
 
 /** Songs inside a playlist browse (VL<id>) response. */
-export function parsePlaylistBrowseSongs(data, limit = 500) {
-  return parsePlaylistResults(data, limit, { dedupe: false });
+export function parsePlaylistBrowseSongs(data, limit = 500, lang = "zh_TW") {
+  return parsePlaylistResults(data, limit, { dedupe: false, lang });
 }
 
 /** Pick the main KTV playlist: exact title first, then any title with KTV. */
