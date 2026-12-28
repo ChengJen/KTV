@@ -1,4 +1,4 @@
-# KTV 點歌台（Chrome 擴充套件 v7.3.1）
+# KTV 點歌台（Chrome 擴充套件 v7.4）
 
 在 YouTube 旁邊開一個側邊欄點歌台。**永遠只播放你 YouTube 帳號裡的 KTV 播放清單**：
 點歌就是把歌加進那份清單，播完一首就從清單刪除、自動接下一首，清單本身就是佇列。
@@ -6,9 +6,13 @@
 介面支援繁體中文、English、简体中文：預設依瀏覽器語言自動選擇，
 也可在側邊欄右上角的語言選單手動切換（自動／繁體中文／English／简体中文），即時生效。
 
-## 安裝／更新（Mac Chrome，約 1 分鐘）
+## 安裝
 
-1. 解壓縮 `KTV點歌台-v7.3.1.zip`，得到 `extension` 資料夾（放在不要刪的位置，例如「文件」）。
+**Chrome Web Store（推薦，自動更新）**：https://chromewebstore.google.com/detail/ebcnagodibkcinpecmjjhmhoendmbcdh
+
+或手動安裝（開發人員模式，約 1 分鐘）：
+
+1. 解壓縮 `KTV點歌台-v7.4.zip`，得到 `extension` 資料夾（放在不要刪的位置，例如「文件」）。
    若已裝過舊版：用新版 `extension` 資料夾覆蓋舊的，再到 `chrome://extensions` 按該擴充套件的「重新載入」圖示，調性紀錄會保留。
 2. Chrome 網址列輸入 `chrome://extensions`，右上角開啟「開發人員模式」。
 3. 按「載入未封裝項目」，選剛才的 `extension` 資料夾。
