@@ -73,6 +73,7 @@ async function buildState() {
     current,
     targetIsYouTube: !!(target && isYouTubeUrl(target.url || "")),
     pitch: {
+      supported: !!(chrome.tabCapture?.getMediaStreamId && chrome.offscreen?.createDocument),
       active: pitch.active,
       semitones: pitch.semitones,
       remembered: remembered ?? null,
@@ -222,6 +223,9 @@ async function finishEnablePitch(target, streamIdPromise) {
 }
 
 async function enablePitch() {
+  if (!chrome.tabCapture?.getMediaStreamId || !chrome.offscreen?.createDocument) {
+    return { ok: false, error: "pitchHintUnsupported" };
+  }
   const target = await resolveTargetTab();
   if (!target || !isYouTubeUrl(target.url || "")) {
     return { ok: false, error: "errPitchNeedTab" };
@@ -554,15 +558,28 @@ chrome.action.onClicked.addListener((tab) => {
   // If the panel asked to enable pitch and was refused for lack of the
   // activeTab grant, this click is the invocation Chrome wants: request the
   // stream id synchronously, before any await can close the window.
-  const shouldCapture = pitch.pending && !pitch.active && isYouTubeUrl(tab.url || "");
+  const shouldCapture = pitch.pending && !pitch.active && isYouTubeUrl(tab.url || "")
+    && !!chrome.tabCapture?.getMediaStreamId;
   const streamIdPromise = shouldCapture
     ? chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id })
     : null;
   if (streamIdPromise) streamIdPromise.catch(() => {}); // handled below
   (async () => {
+    let panelOpened = false;
     try {
       await chrome.sidePanel.open({ tabId: tab.id });
-    } catch { /* side panel may already be open */ }
+      panelOpened = true;
+    } catch { /* no sidePanel API (e.g. Android Chromium forks) or already open */ }
+    if (!panelOpened && !chrome.sidePanel?.open) {
+      // Tablet compat: open the panel as a full tab, reusing it if present.
+      const panelUrl = chrome.runtime.getURL("sidepanel.html");
+      const existing = await chrome.tabs.query({ url: panelUrl }).catch(() => []);
+      if (existing?.length) {
+        await chrome.tabs.update(existing[0].id, { active: true }).catch(() => {});
+      } else {
+        await chrome.tabs.create({ url: panelUrl, active: true }).catch(() => {});
+      }
+    }
     if (streamIdPromise) await finishEnablePitch(tab, streamIdPromise);
     await broadcast();
   })();

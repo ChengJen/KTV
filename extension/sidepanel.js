@@ -100,20 +100,29 @@ function render(nextState) {
   const shown = pitch.active ? pitch.semitones : (pitch.remembered ?? 0);
   $("pitchValue").textContent = formatSemitones(shown);
   const toggle = $("pitchToggle");
-  toggle.textContent = pitch.active
-    ? tt("pitchDisable")
-    : pitch.pending
-      ? tt("pitchPending")
-      : tt("pitchEnable");
+  toggle.textContent = pitch.supported === false
+    ? tt("pitchUnsupported")
+    : pitch.active
+      ? tt("pitchDisable")
+      : pitch.pending
+        ? tt("pitchPending")
+        : tt("pitchEnable");
+  toggle.disabled = pitch.supported === false;
   toggle.classList.toggle("on", !!pitch.active || !!pitch.pending);
   const vocalBtn = $("vocalToggle");
   const vocalLive = !!pitch.vocal && !!pitch.active;
-  vocalBtn.textContent = vocalLive ? tt("vocalDisable") : tt("vocalEnable");
+  vocalBtn.textContent = pitch.supported === false
+    ? tt("vocalUnsupported")
+    : vocalLive ? tt("vocalDisable") : tt("vocalEnable");
+  vocalBtn.disabled = pitch.supported === false;
+  $("vocalStrength").disabled = pitch.supported === false;
   vocalBtn.classList.toggle("on", vocalLive);
   const strength = pitch.vocalStrength ?? 90;
   if (document.activeElement !== $("vocalStrength")) $("vocalStrength").value = strength;
   $("vocalStrengthValue").textContent = `${strength}%`;
-  $("pitchHint").textContent = pitch.pending && !pitch.active
+  $("pitchHint").textContent = pitch.supported === false
+    ? tt("pitchHintUnsupported")
+    : pitch.pending && !pitch.active
     ? tt("pitchHintPending")
     : pitch.active
     ? (shown === 0
