@@ -85,7 +85,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   (async () => {
     try {
       if (message.type === "capture-start") {
-        await startCapture(message.streamId, message.semitones, message.vocal, message.strength);
+        try {
+          await startCapture(message.streamId, message.semitones, message.vocal, message.strength);
+        } catch (err) {
+          await stopCapture(); // don't keep holding the tab's audio
+          throw err;
+        }
         sendResponse({ ok: true });
       } else if (message.type === "capture-stop") {
         await stopCapture();

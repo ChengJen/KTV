@@ -17,6 +17,29 @@ const currentByTab = new Map(); // tabId -> {videoId,title,channel,durationText,
 let pitch = { active: false, tabId: null, semitones: 0, pending: false, pendingSemitones: null, error: null };
 let lastEnded = { tabId: null, videoId: null, at: 0 };
 
+// The browser stops an idle service worker while the offscreen document keeps
+// capturing. Keep this state in session storage so a restarted worker still
+// knows about that capture; every event handler waits for `ready` first.
+const ready = restoreSession();
+
+async function restoreSession() {
+  const saved = await chrome.storage.session.get(["pitch", "currentByTab", "invokedTabId"]);
+  if (saved.pitch) pitch = saved.pitch;
+  for (const [tabId, state] of saved.currentByTab || []) currentByTab.set(tabId, state);
+  invokedTabId ??= saved.invokedTabId ?? null;
+  const hasDocument = !!(await chrome.offscreen?.hasDocument());
+  if (pitch.active && !hasDocument) {
+    pitch = { ...pitch, active: false, tabId: null };
+  } else if (!pitch.active && hasDocument) {
+    // A leftover capture would make every new one fail.
+    await chrome.offscreen.closeDocument();
+  }
+}
+
+async function saveSession() {
+  await chrome.storage.session.set({ pitch, currentByTab: [...currentByTab], invokedTabId });
+}
+
 async function loadStore() {
   const data = await chrome.storage.local.get(DEFAULTS);
   return { ...DEFAULTS, ...data };
@@ -87,6 +110,8 @@ async function buildState() {
 }
 
 async function broadcast() {
+  await ready;
+  await saveSession();
   try {
     await chrome.runtime.sendMessage({ type: "state-changed", state: await buildState() });
   } catch { /* panel closed */ }
@@ -203,7 +228,8 @@ async function finishEnablePitch(target, streamIdPromise) {
     if (!res?.ok) throw new Error(`ERR_CAPTURE_FAILED:${res?.error || "unknown"}`);
   } catch (err) {
     const msg = String(err?.message || err);
-    if (/activeTab|permission|invoked|Cannot capture|not allowed/i.test(msg)) {
+    // Only the missing activeTab grant can be fixed by clicking the icon.
+    if (/activeTab|has not been invoked/i.test(msg)) {
       pitch.pending = true;
       pitch.error = null;
       await broadcast();
@@ -213,6 +239,7 @@ async function finishEnablePitch(target, streamIdPromise) {
         error: "errPitchPendingAuth",
       };
     }
+    pitch.pending = false;
     pitch.error = msg;
     await broadcast();
     return { ok: false, error: `ERR_PITCH_FAILED:${msg}` };
@@ -222,7 +249,15 @@ async function finishEnablePitch(target, streamIdPromise) {
   return { ok: true };
 }
 
-async function enablePitch() {
+// Quick repeated presses share one attempt; a second capture of the same tab
+// would be refused.
+let enabling = null;
+function enablePitch() {
+  enabling ??= startPitch().finally(() => { enabling = null; });
+  return enabling;
+}
+
+async function startPitch() {
   if (!chrome.tabCapture?.getMediaStreamId || !chrome.offscreen?.createDocument) {
     return { ok: false, error: "pitchHintUnsupported" };
   }
@@ -560,7 +595,7 @@ chrome.action.onClicked.addListener((tab) => {
   // stream id synchronously, before any await can close the window.
   const shouldCapture = pitch.pending && !pitch.active && isYouTubeUrl(tab.url || "")
     && !!chrome.tabCapture?.getMediaStreamId;
-  const streamIdPromise = shouldCapture
+  let streamIdPromise = shouldCapture
     ? chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id })
     : null;
   if (streamIdPromise) streamIdPromise.catch(() => {}); // handled below
@@ -580,18 +615,26 @@ chrome.action.onClicked.addListener((tab) => {
         await chrome.tabs.create({ url: panelUrl, active: true }).catch(() => {});
       }
     }
+    // A worker started by this very click learns about the pending request here.
+    await ready;
+    if (!streamIdPromise && pitch.pending && !pitch.active && isYouTubeUrl(tab.url || "")) {
+      streamIdPromise = chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id });
+    }
     if (streamIdPromise) await finishEnablePitch(tab, streamIdPromise);
     await broadcast();
   })();
 });
 
 chrome.tabs.onRemoved.addListener(async (tabId) => {
+  await ready;
   currentByTab.delete(tabId);
   if (pitch.active && pitch.tabId === tabId) await disablePitch();
   if (invokedTabId === tabId) invokedTabId = null;
+  await saveSession();
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
+  await ready;
   if (pitch.active && pitch.tabId === tabId && changeInfo.url && !isYouTubeUrl(changeInfo.url)) {
     await disablePitch();
   }
@@ -611,6 +654,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse(obj);
     };
     try {
+      await ready;
       switch (message.type) {
         case "get-state":
           await refreshKtvIfStale();
