@@ -11,6 +11,12 @@ import {
 import { detectLang, t } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
+// Donation link (Buy Me a Coffee / Ko-fi). Empty = hidden.
+const DONATE_URL = "https://ko-fi.com/chengjenli";
+{
+  const a = document.getElementById("donateLink");
+  if (a && DONATE_URL) { a.href = DONATE_URL; a.hidden = false; }
+}
 let state = null;
 let toastTimer = null;
 let currentLang = detectLang();

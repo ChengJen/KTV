@@ -133,3 +133,6 @@ input[type="text"]:focus { outline: 2px solid var(--accent); }
   border: 1px solid var(--card-border); border-radius: 8px;
   padding: 4px 6px; font-size: 12px; font-family: inherit; cursor: pointer;
 }
+.donate-row { text-align: center; margin: 4px 0 10px; }
+.donate-row a { color: var(--muted); font-size: 12px; text-decoration: none; }
+.donate-row a:hover { color: var(--accent); text-decoration: underline; }
