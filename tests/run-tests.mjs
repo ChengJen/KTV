@@ -1,5 +1,4 @@
 // Node tests: lib helpers + SoundTouch worklet DSP (sine-wave pitch check).
-import "./background-pitch.test.mjs";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import {
@@ -8,6 +7,7 @@ import {
   extractVideoId,
   parseSearchHtml,
 } from "../extension/lib.js";
+import "./background-pitch.test.mjs";
 
 // --- extractVideoId ---
 assert.equal(extractVideoId("https://www.youtube.com/watch?v=T9WGNrCjbLA"), "T9WGNrCjbLA");
