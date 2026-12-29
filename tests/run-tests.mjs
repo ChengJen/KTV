@@ -7,6 +7,7 @@ import {
   extractVideoId,
   parseSearchHtml,
 } from "../extension/lib.js";
+import "./background-pitch.test.mjs";
 
 // --- extractVideoId ---
 assert.equal(extractVideoId("https://www.youtube.com/watch?v=T9WGNrCjbLA"), "T9WGNrCjbLA");
