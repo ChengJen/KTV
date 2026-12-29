@@ -142,6 +142,9 @@ window.__ktvPointSongInjected = true;
     let apiKey = "";
     let clientVersion = "";
     let visitorData = "";
+    // Which signed-in account (and brand channel) this tab is using.
+    let sessionIndex = "";
+    let pageId = "";
     for (const script of document.scripts) {
       const text = script.textContent || "";
       if (!apiKey) {
@@ -156,9 +159,22 @@ window.__ktvPointSongInjected = true;
         const m = text.match(/"VISITOR_DATA"\s*:\s*"([^"]+)"/);
         if (m) visitorData = m[1];
       }
-      if (apiKey && clientVersion && visitorData) break;
+      if (!sessionIndex) {
+        const m = text.match(/"SESSION_INDEX"\s*:\s*"?(\d+)/);
+        if (m) sessionIndex = m[1];
+      }
+      if (!pageId) {
+        const m = text.match(/"DELEGATED_SESSION_ID"\s*:\s*"([^"]+)"/);
+        if (m) pageId = m[1];
+      }
     }
-    cachedConfig = { apiKey, clientVersion: clientVersion || "2.20250101.00.00", visitorData };
+    cachedConfig = {
+      apiKey,
+      clientVersion: clientVersion || "2.20250101.00.00",
+      visitorData,
+      sessionIndex: sessionIndex || "0",
+      pageId,
+    };
     return cachedConfig;
   }
 
@@ -174,14 +190,17 @@ window.__ktvPointSongInjected = true;
 
   async function authorizationHeader() {
     const ts = Math.floor(Date.now() / 1000);
+    const firstParty = cookieValue("__Secure-1PAPISID");
+    const thirdParty = cookieValue("__Secure-3PAPISID");
     const variants = [
-      ["SAPISID", "SAPISIDHASH"],
-      ["__Secure-1PAPISID", "SAPISID1PHASH"],
-      ["__Secure-3PAPISID", "SAPISID3PHASH"],
+      // YouTube answers 401 without this part, but the SAPISID cookie can be
+      // missing while signed in. The __Secure- cookies hold the same value.
+      [cookieValue("SAPISID") || firstParty || thirdParty, "SAPISIDHASH"],
+      [firstParty, "SAPISID1PHASH"],
+      [thirdParty, "SAPISID3PHASH"],
     ];
     const parts = [];
-    for (const [cookie, scheme] of variants) {
-      const value = cookieValue(cookie);
+    for (const [value, scheme] of variants) {
       if (value) {
         parts.push(`${scheme} ${ts}_${await sha1Hex(`${ts} ${value} https://www.youtube.com`)}`);
       }
@@ -190,7 +209,7 @@ window.__ktvPointSongInjected = true;
   }
 
   async function ytApi(endpoint, payload) {
-    const { apiKey, clientVersion, visitorData } = pageConfig();
+    const { apiKey, clientVersion, visitorData, sessionIndex, pageId } = pageConfig();
     if (!apiKey) throw new Error("ERR_PAGE_CONFIG");
     const authorization = await authorizationHeader();
     if (!authorization) {
@@ -214,7 +233,8 @@ window.__ktvPointSongInjected = true;
           "Content-Type": "application/json",
           Authorization: authorization,
           "X-Origin": "https://www.youtube.com",
-          "X-Goog-AuthUser": "0",
+          "X-Goog-AuthUser": sessionIndex,
+          ...(pageId ? { "X-Goog-PageId": pageId } : {}),
         },
         body: JSON.stringify({ context, ...payload }),
       }
