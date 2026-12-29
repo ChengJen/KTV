@@ -190,14 +190,17 @@ window.__ktvPointSongInjected = true;
 
   async function authorizationHeader() {
     const ts = Math.floor(Date.now() / 1000);
+    const firstParty = cookieValue("__Secure-1PAPISID");
+    const thirdParty = cookieValue("__Secure-3PAPISID");
     const variants = [
-      ["SAPISID", "SAPISIDHASH"],
-      ["__Secure-1PAPISID", "SAPISID1PHASH"],
-      ["__Secure-3PAPISID", "SAPISID3PHASH"],
+      // YouTube answers 401 without this part, but the SAPISID cookie can be
+      // missing while signed in. The __Secure- cookies hold the same value.
+      [cookieValue("SAPISID") || firstParty || thirdParty, "SAPISIDHASH"],
+      [firstParty, "SAPISID1PHASH"],
+      [thirdParty, "SAPISID3PHASH"],
     ];
     const parts = [];
-    for (const [cookie, scheme] of variants) {
-      const value = cookieValue(cookie);
+    for (const [value, scheme] of variants) {
       if (value) {
         parts.push(`${scheme} ${ts}_${await sha1Hex(`${ts} ${value} https://www.youtube.com`)}`);
       }

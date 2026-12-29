@@ -1,5 +1,6 @@
 // content.js: InnerTube requests must follow the account the tab is using.
 import assert from "node:assert";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
@@ -7,7 +8,7 @@ const code = readFileSync(new URL("../extension/content.js", import.meta.url), "
 
 // Runs the real content script against a fake youtube.com page and returns
 // the headers of the request it sends.
-async function headersFor(ytcfg) {
+async function headersFor(ytcfg, cookie = "SAPISID=fake-sapisid") {
   const listeners = [];
   let sent = null;
   vm.runInNewContext(code, {
@@ -21,7 +22,7 @@ async function headersFor(ytcfg) {
     setTimeout: () => 0,
     document: {
       title: "YouTube",
-      cookie: "SAPISID=fake-sapisid",
+      cookie,
       scripts: [
         { textContent: `ytcfg.set(${JSON.stringify({ INNERTUBE_API_KEY: "key", ...ytcfg })});` },
       ],
@@ -62,5 +63,15 @@ assert.equal(headers["X-Goog-PageId"], "123456789012345678901");
 headers = await headersFor({});
 assert.equal(headers["X-Goog-AuthUser"], "0");
 assert.equal("X-Goog-PageId" in headers, false);
+
+// Some browsers have no SAPISID cookie, only the __Secure- copies. YouTube
+// answers 401 unless the SAPISIDHASH part is still there.
+const sha1 = (text) => createHash("sha1").update(text).digest("hex");
+for (const cookie of ["__Secure-1PAPISID=fake; __Secure-3PAPISID=fake", "__Secure-3PAPISID=fake"]) {
+  headers = await headersFor({}, cookie);
+  const [, ts, hash] = headers.Authorization.match(/^SAPISIDHASH (\d+)_([0-9a-f]{40})/) || [];
+  assert.ok(ts, `no SAPISIDHASH with cookies: ${cookie}`);
+  assert.equal(hash, sha1(`${ts} fake https://www.youtube.com`));
+}
 
 console.log("CONTENT AUTH TESTS PASSED");
