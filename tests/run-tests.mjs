@@ -1,4 +1,5 @@
 // Node tests: lib helpers + SoundTouch worklet DSP (sine-wave pitch check).
+import "./content-auth.test.mjs";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import {
